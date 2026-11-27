@@ -22,7 +22,7 @@ class PhaseCyclesVecDic:
         self.wQbar = wQbar
         self.Jen = Jen
         self.wShift = wShift
-        self.FreqShift = 0
+        self.FreqShift = wShift
         self.wShiftRMS = wShiftRMS
         self.wShiftFID = wShiftFID
         self.wShiftdist = None  # set externally (scipy frozen distribution)
@@ -49,7 +49,7 @@ class PhaseCyclesVecDic:
         self.dataPoints = 2048
         self.deadtimeFID = 6e-6
         self.dwelltimeFID = 50e-6
-        self.tauVec = np.linspace(0.0,100e-3,256) # half echo time
+        self.tauVec = np.linspace(0.0,70e-3,210) # half echo time
 
         # Simulation accuracy
         self.nPtsevo = 65   # endpoint accuracy ≡ 257 for smooth T2 decays
@@ -62,8 +62,7 @@ class PhaseCyclesVecDic:
     # Single-pulse validation
     # ------------------------------------------------------------------
     def SinglePulse(self):
-        times = (self.deadtimeFID +
-                      self.dwelltimeFID * np.arange(self.dataPoints))
+        times = self.deadtimeFID + self.TR * np.arange(self.dataPoints) / self.dataPoints
         wShiftvec = self.FreqShift + self.wShiftdist.rvs(self.nSpins)
         st = TmnEvoVecDic(self.B0, self.tauC, self.wQ, self.wQbar, self.Jen,
                           wShiftvec, self.wShiftRMS, self.wShiftFID)
@@ -183,8 +182,7 @@ class PhaseCyclesVecDic:
             # ── Acquire FID directly after 180 Pulse ───────────────────────────────
             relaxT11 = np.sum(stp.relax_T11_cached(cffid_pf), axis=0) *  np.exp(1j * np.pi) #sum over spins
             echoFIDs[echoIdx, :] = relaxT11
-            echoIdxTime = np.argmin(np.abs(acqTimeVec - tau)) # find the time point closest to echotime/2
-            echoAmps[echoIdx] = np.real(relaxT11[echoIdxTime]) #echo Amplitude
+            echoAmps[echoIdx] = np.amax(np.real(relaxT11))
 
 
 
@@ -343,7 +341,7 @@ class PhaseCyclesVecDic:
         Non-fixed TQTPPI without 180° refocusing pulse.
         Same structure as TQTPPIWith180 but with a single full tevo
         evolution instead of two tevo/2 halves.
-        tevo increments by self.tevoStep at every phase cycle step.
+        tevo increments by self.tevoStep at every phase cycle step.TQT
         """
         acqTimeVec = (self.deadtimeFID +
                       self.dwelltimeFID * np.arange(self.dataPoints))
@@ -910,11 +908,12 @@ class PhaseCyclesVecDic:
 
 
     @staticmethod
-    def make_param_grid(T2fvec, T2svec, FWHMvec):
-        """Create valid parameter grid (T2f, T2s, FWHM)."""
-        T2fg, T2sg, FWHMg = np.meshgrid(T2fvec, T2svec, FWHMvec, indexing='ij')
+    def make_param_grid(T2fvec, T2svec, gammavec):
+        """Create valid parameter grid (T2f, T2s, gamma).
+        gamma = Cauchy scale of wShiftdist [rad/s] (half width at half maximum)."""
+        T2fg, T2sg, gammag = np.meshgrid(T2fvec, T2svec, gammavec, indexing='ij')
         valid = T2sg >= 2 * T2fg
-        params = np.column_stack([T2fg[valid], T2sg[valid], FWHMg[valid]])
+        params = np.column_stack([T2fg[valid], T2sg[valid], gammag[valid]])
         print(f"Parameter grid: {params.shape[0]} valid combinations")
         return params
 

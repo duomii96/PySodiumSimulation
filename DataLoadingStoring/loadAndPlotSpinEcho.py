@@ -2,11 +2,11 @@ from pathlib import Path
 
 import numpy as np
 
-from DataLoadingStoring.NEOreadIn import NEOreadInSE
+from DataLoading.NEOreadIn import NEOreadInSE
 from commonImports import *
 from Classes.getFunction import getFunction
 from pathlib import Path
-from DataLoadingStoring.NEOreadIn import NEOreadInSE
+from DataLoading.NEOreadIn import NEOreadInSE
 from commonImports import *
 
 # 1. Base path pointing to the parent folder of the repetition numbers

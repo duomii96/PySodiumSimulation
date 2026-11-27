@@ -26,11 +26,10 @@ if sampleName not in SAMPLES:
     sys.exit(f"Unknown sampleName '{sampleName}'. Available: {list(SAMPLES)}")"""
 
 
-sampleName = "Agar2_sr"
-# Sim Paper TQTPPI, Inversion TQTPPI, and Spin Echo SR all used "Agar2";
-# swap the key to "Agar4" / "Agar6" (or their "_alt" calibrations) as needed.
+sampleName = "Agar6_IRfix"
+
 T1s, T1f, T2s, T2f, scale = SAMPLES[sampleName]
-T1f = 35.92e-3
+
 print(f"Simulating with: \n T1s ={T1s} s \n T1f ={T1f} s \n T2s ={T2s} s \n T2f ={T2f} s \n Scale ={scale} rad/s \n  ")
 
 #FWHM_half = np.finfo(float).eps # rad/s
@@ -40,21 +39,22 @@ print(f"B0-inhomogeneity: {FWHM_half} \n")
 
 #Select model
 Jen, tauC, wQ, wShiftRMS = getValues.getJenModel(T1f, T1s, T2f, T2s, w0)
-PC = PhaseCyclesVecDic(B0, tauC, wQ,wQbar=0, Jen=Jen, wShiftRMS=0,wShiftFID=0)
-
+PC = PhaseCyclesVecDic(B0, tauC, wQ,wQbar=0, Jen=Jen, wShiftRMS=wShiftRMS,wShiftFID=0)
+print(Jen, tauC, wQ, wShiftRMS)
 """tauC, wQ = getValues.gettauCwQT1(T1f, T1s, w0)  # or gettauCwQ(T2f, T2s, w0)
+print(tauC[0], wQ[0])
 PC = PhaseCyclesVecDic(B0, tauC[0], wQ[0], wQbar=0.0, Jen=0.0, wShiftRMS=0.0)"""
 
 """tauC, wQ = getValues.gettauCwQ(T2f, T2s, w0)  # or gettauCwQ(T2f, T2s, w0)
-PC = PhaseCyclesVecDic(B0, tauC[0], wQ[0], wQbar=0.0, Jen=0.0, wShiftRMS=0.0)"""
-
+PC = PhaseCyclesVecDic(B0, tauC[0], wQ[0], wQbar=0.0, Jen=0.0, wShiftRMS=0.0)
+print(tauC, wQ)"""
 
 PC.dwelltimeFID   = 100e-6
 PC.dataPoints     = 2048
 PC.NumPhaseCycles = 80
-PC.nSpins         = 1
+PC.nSpins         = 10000
 PC.tmix           = 0.14e-3
-#PC.wShiftdist     = getValues.getWshiftDist('cauchy', 0, FWHM_half)
+PC.wShiftdist     = getValues.getWshiftDist('cauchy', 0, FWHM_half)
 #PC.wShiftdist     = getValues.getWshiftDist('normal', 0, FWHM/2)
 #PC.wShiftdist     = getValues.getWshiftDist("voigt", cen=0.0, sig=FWHM/2, eta=0.7)
 PC.flip90         = 90.0
@@ -64,12 +64,12 @@ PC.tevo0          = 0.207e-3
 PC.tevoStep       = 0.2e-3
 
 t0 = time.time()
-mqFID, mqSpectrum, tevos, _, _, _, _ = PC.IRTQTPPI_sr()
+mqFID, mqSpectrum, tevos, _, _, _, _, allFIDs = PC.IRTQTPPI_sr(skip=True)
 t1 = time.time()
 print("Total Time: s ", t1 - t0)
 
 if storeResult:
-    save_IRTQTPPI(f"IRTQTPPI_{sampleName}_{PC.nSpins}_T2debeye", PC, mqFID, mqSpectrum, tevos)
+    save_IRTQTPPI(f"IRTQTPPI_{sampleName}_{PC.nSpins}", PC, mqFID, mqSpectrum, tevos, allFIDs)
 
 plt.figure()
 plt.subplot(211)

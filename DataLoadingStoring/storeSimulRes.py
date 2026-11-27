@@ -118,7 +118,7 @@ def save_SinglePulse(filename, PC, times, FID, popt=None):
         meta.attrs["TR"]              = PC.TR
 
 
-def save_IRTQTPPI(filename, PC, mqFID, mqSpectrum, tevos):
+def save_IRTQTPPI(filename, PC, mqFID, mqSpectrum, tevos, allFIDs):
     folder_path = Path(r"C:\Users\dz8\MatlabStuff\Scripte\PaperSimulation\SimulationDataH5\IRTQTPPI")
 
     # 2. Combine the folder path with the filename you passed in
@@ -134,7 +134,7 @@ def save_IRTQTPPI(filename, PC, mqFID, mqSpectrum, tevos):
         data = seq.require_group("data")
         save_complex(data, "mqFID", mqFID)
         save_complex(data, "mqSpectrum", mqSpectrum)
-
+        save_complex(data, "allFIDs", allFIDs)         # (dataPoints, nPhaseCycles) complex, p1+p2 FIDs
 
         # --- Time axis ---
         time_grp = seq.require_group("time")

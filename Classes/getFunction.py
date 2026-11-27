@@ -15,8 +15,8 @@ Function library with corresponding fit routine. Call via getFunction.<insertFun
 
 class getFunction:
     # Gyromagnetic ratio for 23Na [Hz/T]
-    Nagamma_reduced = 11.262 * 1e6  # rad/(s·T)
-    Nagamma = 11.262*1e6 #2 * np.pi  # 1/(T·s) — same value, different label
+    Nagamma_reduced = 11.262 * 1e6  # gamma/2pi [Hz/T]
+    Nagamma = 2 * np.pi * Nagamma_reduced  # gamma [rad/(s·T)]
 
     # -------------------------------------------------------------------------
     # Utility

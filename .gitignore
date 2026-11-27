@@ -9,4 +9,13 @@ __pycache__/
 # Ignore heavy data/dictionary files
 *.h5
 *.png
+*.json
+*.md
+*.pdf
+*.npz
 /Simulation_Results/
+/MatlabForCld
+/MatlabSimOld
+create_Jen_tauC_plot.py
+diagnoseCheck.py
+

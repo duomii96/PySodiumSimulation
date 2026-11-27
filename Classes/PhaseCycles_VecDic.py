@@ -807,6 +807,8 @@ class PhaseCyclesVecDic:
         SQs_p1 = np.zeros(nFIDs, dtype=complex)
         SQs_p2 = np.zeros(nFIDs, dtype=complex)
 
+
+
         # ── Outer loop: resample spins each phase cycle ────────────────────────────
         for j in range(self.NumPhaseCycles):
             wShiftvec = (
@@ -834,10 +836,11 @@ class PhaseCyclesVecDic:
             for alphaIdx, alpha in enumerate(self.alphas):
                 idx = j * nAlpha + alphaIdx
 
-                alpha_p1 = 0.0
-                alpha_p2 = 0.0
-                beta_p1 = alpha + 135.0
-                beta_p2 = alpha - 135.0
+                phase_add_beta = 90 + 45 * idx
+                alpha_p1 = 0
+                alpha_p2 = 0
+                beta_p1 = phase_add_beta + 135
+                beta_p2 = phase_add_beta - 135
 
                 cfevo_pf = stp1.add_phase_factors(all_cf_evo[idx])
 
@@ -879,8 +882,11 @@ class PhaseCyclesVecDic:
                 stp2.pulsebatch(flip90_3_vec, 0.0)
 
                 # ── Acquisition ────────────────────────────────────────────────────
+                # Full T11 acquisition pathway (disabled): sum over spins of relaxed FID
                 FIDs_p1[idx, :] = np.sum(stp1.relax_T11_cached(cffid_pf), axis=0)
                 FIDs_p2[idx, :] = np.sum(stp2.relax_T11_cached(cffid_pf), axis=0)
+
+
 
 
                 if verbose and idx % 160 == 0:
@@ -888,9 +894,10 @@ class PhaseCyclesVecDic:
 
         FIDs_p1 = getValues.switchReImFID(FIDs_p1)
         FIDs_p2 = getValues.switchReImFID(FIDs_p2)
-        mqFID = np.sum(FIDs_p1 + FIDs_p2,1) * np.exp(1j*np.pi)
+        allFIDs = FIDs_p1 + FIDs_p2  # (nFIDs, nT)
+        mqFID = np.sum(allFIDs, 1) * np.exp(1j*np.pi)
         mqSpectrum = np.fft.fftshift(np.fft.fft(mqFID))
-        return mqFID,  mqSpectrum, tevos, TQs_p1, TQs_p2, SQs_p1, SQs_p2
+        return mqFID,  mqSpectrum, tevos, TQs_p1, TQs_p2, SQs_p1, SQs_p2, allFIDs.T  # allFIDs.T: (nT, nFIDs)
 
 
 

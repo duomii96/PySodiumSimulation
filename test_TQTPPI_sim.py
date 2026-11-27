@@ -13,7 +13,7 @@ from sampleParams import SAMPLES
 B0 = 9.4
 w0 = getValues.getw0(B0)
 
-sampleName = "Agar6_sr"
+sampleName = "Agar6_IRfix"
 T1s, T1f, T2s, T2f, scale = SAMPLES[sampleName]
 print(f"Simulating with: \n T1s ={T1s} s \n T1f ={T1f} s \n T2s ={T2s} s \n T2f ={T2f} s \n Scale ={scale} rad/s \n  ")
 
@@ -21,21 +21,23 @@ scale = scale # rad/s
 
 # Select model
 # Jen Model
-#Jen, tauC, wQ, wShiftRMS = getValues.getJenModel(T1f, T1s, T2f, T2s, w0)
-#PC = PhaseCyclesVecDic(B0, tauC, wQ,wQbar=0, Jen=Jen, wShiftRMS=0,wShiftFID=0)
+Jen, tauC, wQ, wShiftRMS = getValues.getJenModel(T1f, T1s, T2f, T2s, w0)
+PC = PhaseCyclesVecDic(B0, tauC, wQ,wQbar=0, Jen=Jen, wShiftRMS=wShiftRMS,wShiftFID=0)
+print(f"Simulation Parameters: \n Jen:{Jen}, tauC:{tauC}, wQ:{wQ}, wShiftRMS:{wShiftRMS} \n")
 # T2 debye
 """tauC, wQ = getValues.gettauCwQ(T2f, T2s, w0)  # or gettauCwQT1(T2f, T2s, w0)
 PC = PhaseCyclesVecDic(B0, tauC[0], wQ[0], wQbar=0.0, Jen=0.0, wShiftRMS=0.0)"""
 # T1 debye
-tauC, wQ = getValues.gettauCwQT1(T1f, T1s, w0)  # or gettauCwQT1(T2f, T2s, w0)
+"""tauC, wQ = getValues.gettauCwQT1(T1f, T1s, w0)  # or gettauCwQT1(T2f, T2s, w0)
 PC = PhaseCyclesVecDic(B0, tauC[0], wQ[0], wQbar=0.0, Jen=0.0, wShiftRMS=0.0)
+print(f"Simulation Parameters: \n tauC:{tauC}, wQ:{wQ}\n")"""
 
 PC.dwelltimeFID   = 100e-6
 PC.dataPoints     = 2048
 PC.NumPhaseCycles = 80
-PC.nSpins         = 1
+PC.nSpins         = 10
 PC.tmix           = 0.14e-3
-#PC.wShiftdist     = getValues.getWshiftDist('cauchy', 0, scale)
+PC.wShiftdist     = getValues.getWshiftDist('cauchy', 0, scale)
 #PC.wShiftdist     = getValues.getWshiftDist('normal', 0, FWHM/2)
 #PC.wShiftdist     = getValues.getWshiftDist("voigt", cen=0.0, sig=FWHM/2, eta=0.7)
 PC.flip90         = 90.0
@@ -76,9 +78,10 @@ else:
 
     # normalize FID
     mqFID /= np.amax(mqFID)
+    mqSpec_realOnly = np.fft.fftshift(np.fft.fft(np.real(mqFID)))
 
     if storeResult:
-        save_TQTPPI(f"TQTPPI_{sampleName}_{PC.nSpins}_T1debye", PC, acqTimeVec, mqSpectrum, mqFID, FIDs, tevos)
+        save_TQTPPI(f"TQTPPI_{sampleName}_{PC.nSpins}", PC, acqTimeVec, mqSpectrum, mqFID, FIDs, tevos)
 
     p0 = [T2s, T2f, 0.4, 0.6, 0.2, 1/(PC.tevoStep * len(PC.alphas)), np.pi, -np.pi,0]
     popt, pcov = getFunction.fit_TQTTPI_FID(tevos, mqFID, p0)

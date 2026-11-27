@@ -15,8 +15,8 @@ import math
 
 class getValues:
     # Gyromagnetic ratio for 23Na [Hz/T]
-    Nagamma_reduced = 11.262 * 1e6  # rad/(s·T)
-    Nagamma = 11.262*1e6 #2 * np.pi  # 1/(T·s) — same value, different label
+    Nagamma_reduced = 11.262 * 1e6  # gamma/2pi [Hz/T]
+    Nagamma = 2 * np.pi * Nagamma_reduced  # gamma [rad/(s·T)]
 
     # -------------------------------------------------------------------------
     # Utility
@@ -398,7 +398,8 @@ class getValues:
             Rs_pred = getValues.getRsZQSQJen(JenVal[0], JenVal[1], JenVal[2], 0.0, JenVal[3], w0)
             return getValues.getwPnorm(Rs_pred - Rsmess, weights, p)
 
-        x0 = np.array([10.0, 5e-8, 1e5, 0.0])
+        # start values rescaled for angular w0: tauC / 2pi, wQ * sqrt(2pi) vs. the old Hz convention
+        x0 = np.array([10.0, 5e-8 / (2 * np.pi), 1e5 * np.sqrt(2 * np.pi), 0.0])
         result = fmin(MinFun, x0, disp=False)
         return result[0], result[1], result[2], result[3]
 
@@ -409,6 +410,7 @@ class getValues:
     def gettauCwQ(T2f, T2s, w0):
         """Calculate tauC and wQ from T2f and T2s (dk20).
         Inverts T2s/T2f = (2+9x+4x^2)/(2+5x),  R11-R12 = J0-J2,  x = (w0*tauC)^2.
+        w0 is the Larmor frequency in rad/s.
         """
         R11 = 1.0 / np.atleast_1d(T2f)
         R12 = 1.0 / np.atleast_1d(T2s)
@@ -426,6 +428,7 @@ class getValues:
     def gettauCwQT1(T1f, T1s, w0):
         """Calculate tauC and wQ from T1f and T1s (dk20).
         Inverts T1s/T1f = (1+4x)/(1+x),  R01-R02 = 2J1-2J2,  x = (w0*tauC)^2.
+        w0 is the Larmor frequency in rad/s.
         """
         R01 = 1.0 / np.atleast_1d(T1f)
         R02 = 1.0 / np.atleast_1d(T1s)
